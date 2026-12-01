@@ -76,6 +76,8 @@ export const dict = {
   manualTag: { ru: 'импорт', en: 'import' },
   itemCol: { ru: 'Позиция', en: 'Item' },
   audience: { ru: 'ЗРИТЕЛИ', en: 'AUDIENCE' },
+  yes: { ru: 'да', en: 'yes' },
+  no: { ru: 'нет', en: 'no' },
 } as const
 
 export type DictKey = keyof typeof dict

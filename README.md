@@ -24,11 +24,11 @@ npm run dev      # http://localhost:3000
 npm run build    # dist/
 ```
 
-Стек: React 18, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, lz-string, SheetJS (xlsx).
+Стек: React 19, TypeScript, Vite, Tailwind CSS, vite-plugin-pwa, lz-string, ExcelJS.
 
-Иконки PWA (`public/icon-*.png`) — бинарные файлы, в репозитории не хранятся; пересоздаются скриптом:
+Иконки PWA лежат в `public/icon-*.png`. Пересоздать:
 
 ```bash
 pip install pillow
-python3 scripts/generate-icons.py
+npm run icons
 ```

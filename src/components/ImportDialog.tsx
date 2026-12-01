@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { parseRiderText, type ParsedRider } from '../lib/importRider'
 import { useI18n } from '../lib/i18n'
+import { standLabel } from '../lib/stands'
 
 interface Props {
   open: boolean
@@ -8,12 +9,8 @@ interface Props {
   onApply: (parsed: ParsedRider) => void
 }
 
-const STAND_RU: Record<string, string> = {
-  boom: 'журавль', short: 'низкая', straight: 'прямая', clip: 'клипса', none: '—',
-}
-
 export default function ImportDialog({ open, onClose, onApply }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [text, setText] = useState('')
   const [parsed, setParsed] = useState<ParsedRider | null>(null)
 
@@ -83,7 +80,7 @@ export default function ImportDialog({ open, onClose, onApply }: Props) {
                             <td className="px-2 py-1 font-mono text-primary">{c.ch ?? '—'}</td>
                             <td className="px-2 py-1">{c.instrument}</td>
                             <td className="px-2 py-1 text-muted-foreground">{c.mic || '?'}</td>
-                            <td className="px-2 py-1 text-muted-foreground">{STAND_RU[c.stand]}</td>
+                            <td className="px-2 py-1 text-muted-foreground">{standLabel(c.stand, lang)}</td>
                             <td className="px-2 py-1 text-muted-foreground">{c.phantom ? '48В' : ''}</td>
                           </tr>
                         ))}
