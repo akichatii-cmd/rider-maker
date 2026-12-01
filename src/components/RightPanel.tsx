@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useI18n } from '../lib/i18n'
 import { STANDS, standLabel } from '../lib/stands'
+import { consoleSummary } from '../lib/patch'
 import type { ProjectStore } from '../hooks/useProject'
 import type { ChannelTemplate } from '../lib/types'
 
@@ -9,13 +10,15 @@ type Tab = 'input' | 'outputs' | 'audit'
 export default function RightPanel({ store }: { store: ProjectStore }) {
   const { t, lang } = useI18n()
   const {
-    inputRows, mixes, audit, consoleProfile,
+    patchedInputs, patchedMixes, audit, consoleProfile,
     setOverride, updateManualRow, removeManualRow, addManualRows,
     updateMix, removeMixManual, setVenueQty,
   } = store
   const [tab, setTab] = useState<Tab>('input')
 
-  const overConsole = inputRows.length > consoleProfile.inputs
+  const overConsole = patchedInputs.length > consoleProfile.inputs
+    || patchedInputs.some((r) => r.overInput)
+  const overMix = patchedMixes.some((m) => m.overMix)
 
   return (
     <div className="flex h-full flex-col">
@@ -36,9 +39,10 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
       <div className="flex-1 overflow-y-auto">
         {tab === 'input' && (
           <div>
-            <div className={`flex items-center justify-between px-3 py-1.5 text-[11px] ${overConsole ? 'text-red-400' : 'text-muted-foreground'}`}>
+            <div className={`flex flex-wrap items-center justify-between gap-1 px-3 py-1.5 text-[11px] ${overConsole ? 'text-red-400' : 'text-muted-foreground'}`}>
               <span>
-                {inputRows.length} {t('channelsTotal')} · {consoleProfile.name} ({consoleProfile.inputs})
+                {patchedInputs.length} {t('channelsTotal')} · {consoleProfile.name}
+                {' '}({consoleProfile.inputs} in)
               </span>
               {overConsole && <span className="font-medium">{t('overConsole')}</span>}
               <button
@@ -46,10 +50,14 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
                 onClick={() => addManualRows([{ instrument: '', mic: '', stand: 'boom', phantom: false, note: '' }])}
               >+</button>
             </div>
+            <div className="px-3 pb-1 text-[10px] text-muted-foreground">
+              {t('consolePatchHint')} · {consoleSummary(consoleProfile, lang)}
+            </div>
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-2 py-1">{t('ch')}</th>
+                  <th className="px-2 py-1">{t('consoleCh')}</th>
+                  <th className="px-1 py-1">{t('patchIn')}</th>
                   <th className="px-1 py-1">{t('instrument')}</th>
                   <th className="px-1 py-1">{t('micDi')}</th>
                   <th className="px-1 py-1">{t('stand')}</th>
@@ -58,9 +66,10 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
                 </tr>
               </thead>
               <tbody>
-                {inputRows.map((r) => (
-                  <tr key={r.key} className="border-b border-border/50 align-middle">
-                    <td className="px-2 py-1 font-mono text-muted-foreground">{r.ch}</td>
+                {patchedInputs.map((r) => (
+                  <tr key={r.key} className={`border-b border-border/50 align-middle ${r.overInput ? 'bg-red-950/30' : ''}`}>
+                    <td className={`px-2 py-1 font-mono ${r.overInput ? 'text-red-400' : 'text-primary'}`}>{r.consoleLabel}</td>
+                    <td className="px-1 py-1 font-mono text-[10px] text-muted-foreground">{r.patchIn}</td>
                     <td className="px-1 py-1">
                       {r.manual ? (
                         <input
@@ -123,7 +132,7 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
                 ))}
               </tbody>
             </table>
-            {inputRows.length === 0 && (
+            {patchedInputs.length === 0 && (
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">{t('emptyList')}</div>
             )}
             <datalist id="rm-mic-list">
@@ -136,25 +145,29 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
 
         {tab === 'outputs' && (
           <div>
-            <div className="px-3 py-1.5 text-[11px] text-muted-foreground">
-              {mixes.length} {t('mix')} · {consoleProfile.name} ({consoleProfile.outputs} out)
+            <div className={`px-3 py-1.5 text-[11px] ${overMix ? 'text-red-400' : 'text-muted-foreground'}`}>
+              {patchedMixes.length} {t('mix')} · {consoleProfile.name}
+              {' '}({consoleProfile.mixBuses} {t('bus')} · {consoleProfile.mainLabel})
+              {overMix && <span className="ml-2 font-medium">{t('overMix')}</span>}
             </div>
-            {mixes.length === 0 && (
+            {patchedMixes.length === 0 && (
               <div className="px-3 py-2 text-[11px] text-muted-foreground">{t('mixAutoHint')}</div>
             )}
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                  <th className="px-2 py-1">{t('mix')}</th>
+                  <th className="px-2 py-1">{t('bus')}</th>
+                  <th className="px-1 py-1">{t('patchOut')}</th>
                   <th className="px-1 py-1">{t('forWhom')}</th>
                   <th className="px-1 py-1">{t('wedgeType')}</th>
                   <th className="px-1 py-1"></th>
                 </tr>
               </thead>
               <tbody>
-                {mixes.map((m) => (
-                  <tr key={m.id} className="border-b border-border/50">
-                    <td className="px-2 py-1 font-mono">{m.name}</td>
+                {patchedMixes.map((m) => (
+                  <tr key={m.id} className={`border-b border-border/50 ${m.overMix ? 'bg-red-950/30' : ''}`}>
+                    <td className={`px-2 py-1 font-mono ${m.overMix ? 'text-red-400' : 'text-primary'}`}>{m.busLabel}</td>
+                    <td className="px-1 py-1 font-mono text-[10px] text-muted-foreground">{m.patchOut}</td>
                     <td className="px-1 py-1">
                       {m.manual ? (
                         <input
@@ -163,7 +176,7 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
                           onChange={(e) => updateMix(m.id, { forWhom: e.target.value })}
                         />
                       ) : (
-                        <span>{m.forWhom}</span>
+                        <span>{m.forWhom || m.name}</span>
                       )}
                       {m.manual && (
                         <span className="ml-1 rounded bg-primary/15 px-1 text-[9px] text-primary">{t('manualTag')}</span>

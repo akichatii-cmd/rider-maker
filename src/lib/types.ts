@@ -102,10 +102,3 @@ export interface Project {
   venue: VenueItem[]
   lang: Lang
 }
-
-export interface ConsoleProfile {
-  id: string
-  name: string
-  inputs: number
-  outputs: number
-}

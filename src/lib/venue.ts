@@ -1,14 +1,6 @@
-import type { ConsoleProfile, VenueItem } from './types'
+import type { VenueItem } from './types'
 
-export const CONSOLES: ConsoleProfile[] = [
-  { id: 'ql5', name: 'Yamaha QL5', inputs: 64, outputs: 32 },
-  { id: 'ql1', name: 'Yamaha QL1', inputs: 32, outputs: 16 },
-  { id: 'cl5', name: 'Yamaha CL5', inputs: 72, outputs: 48 },
-  { id: 'wing', name: 'Behringer Wing', inputs: 48, outputs: 48 },
-  { id: 'x32', name: 'Behringer X32', inputs: 32, outputs: 16 },
-  { id: 'sq5', name: 'Allen & Heath SQ-5', inputs: 48, outputs: 16 },
-  { id: 'generic32', name: 'Другой 32/16', inputs: 32, outputs: 16 },
-]
+export { CONSOLES, getConsole, type ConsoleProfile } from './consoles'
 
 /** venue stock — editable per project, used for the audit */
 export const DEFAULT_VENUE: VenueItem[] = [

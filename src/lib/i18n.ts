@@ -78,6 +78,13 @@ export const dict = {
   audience: { ru: 'ЗРИТЕЛИ', en: 'AUDIENCE' },
   yes: { ru: 'да', en: 'yes' },
   no: { ru: 'нет', en: 'no' },
+  consoleCh: { ru: 'Пульт', en: 'Console' },
+  patchIn: { ru: 'Вход', en: 'In port' },
+  patchOut: { ru: 'Выход', en: 'Out port' },
+  bus: { ru: 'Шина', en: 'Bus' },
+  overMix: { ru: 'Мало шин на пульте!', en: 'Not enough mix buses!' },
+  consolePatchHint: { ru: 'Патч по заводским именам выбранного пульта', en: 'Patch uses factory names for the selected console' },
+  sheetPatch: { ru: 'Патч', en: 'Patch' },
 } as const
 
 export type DictKey = keyof typeof dict

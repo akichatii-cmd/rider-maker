@@ -3,9 +3,11 @@ import type {
   ChannelOverride, InputRow, ManualChannel, MonitorMix, PlacedElement, Project,
 } from '../lib/types'
 import { CATALOG } from '../lib/catalog'
-import { CONSOLES, DEFAULT_VENUE } from '../lib/venue'
+import { DEFAULT_VENUE } from '../lib/venue'
+import { getConsole } from '../lib/consoles'
 import { projectFromHash } from '../lib/share'
 import { buildAudit } from '../lib/audit'
+import { patchInputs, patchMixes } from '../lib/patch'
 import type { Template } from '../lib/templates'
 
 const LS_KEY = 'ridermaker-project'
@@ -262,8 +264,18 @@ export function useProject() {
   )
 
   const consoleProfile = useMemo(
-    () => CONSOLES.find((c) => c.id === project.consoleId) || CONSOLES[0],
+    () => getConsole(project.consoleId),
     [project.consoleId],
+  )
+
+  const patchedInputs = useMemo(
+    () => patchInputs(consoleProfile, inputRows),
+    [consoleProfile, inputRows],
+  )
+
+  const patchedMixes = useMemo(
+    () => patchMixes(consoleProfile, mixes),
+    [consoleProfile, mixes],
   )
 
   return {
@@ -273,7 +285,7 @@ export function useProject() {
     addManualRows, updateManualRow, removeManualRow,
     addManualMixes, updateMix, removeMixManual,
     setVenueQty, reset,
-    inputRows, mixes, audit, consoleProfile,
+    inputRows, mixes, audit, consoleProfile, patchedInputs, patchedMixes,
   }
 }
 

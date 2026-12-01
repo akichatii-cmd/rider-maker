@@ -8,7 +8,7 @@ import type { ProjectStore } from '../hooks/useProject'
 
 export default function Header({ store }: { store: ProjectStore }) {
   const { t, lang, setLang } = useI18n()
-  const { project, patch, reset, inputRows, mixes, audit } = store
+  const { project, patch, reset, patchedInputs, patchedMixes, audit, consoleProfile } = store
   const [importOpen, setImportOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -85,7 +85,9 @@ export default function Header({ store }: { store: ProjectStore }) {
         onChange={(e) => patch({ consoleId: e.target.value })}
       >
         {CONSOLES.map((c) => (
-          <option key={c.id} value={c.id}>{c.name} ({c.inputs}/{c.outputs})</option>
+          <option key={c.id} value={c.id}>
+            {c.name} ({c.inputs} in / {c.mixBuses} mix)
+          </option>
         ))}
       </select>
 
@@ -113,7 +115,10 @@ export default function Header({ store }: { store: ProjectStore }) {
         {copied ? `✓ ${t('shareCopied')}` : t('shareLink')}
       </button>
       <button className={btn} onClick={exportPng}>{t('exportPng')}</button>
-      <button className={btn} onClick={() => void exportXlsx(project.artist, inputRows, mixes, audit, lang)}>
+      <button
+        className={btn}
+        onClick={() => void exportXlsx(project.artist, patchedInputs, patchedMixes, audit, consoleProfile, lang)}
+      >
         {t('exportXlsx')}
       </button>
       <button className={btn} onClick={() => window.print()}>{t('exportPdf')}</button>
