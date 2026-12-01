@@ -1,11 +1,6 @@
 import { catalogById, ICONS } from '../lib/catalog'
+import { PX_PER_M, plotSize } from '../lib/plot'
 import type { PlacedElement } from '../lib/types'
-
-export const PX_PER_M = 64
-
-export function plotSize(stageW: number, stageD: number) {
-  return { w: stageW * PX_PER_M, h: stageD * PX_PER_M }
-}
 
 const COLORS = {
   dark: {

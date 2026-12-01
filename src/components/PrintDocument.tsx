@@ -1,14 +1,11 @@
 import PlotSVG from './PlotSVG'
 import { useI18n } from '../lib/i18n'
+import { standLabel } from '../lib/stands'
 import type { ProjectStore } from '../hooks/useProject'
-
-const STAND_RU: Record<string, string> = {
-  boom: 'журавль', short: 'низкая', straight: 'прямая', clip: 'клипса', none: '—',
-}
 
 /** A4 print document — visible only in @media print (see index.css) */
 export default function PrintDocument({ store }: { store: ProjectStore }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { project, inputRows, mixes } = store
 
   return (
@@ -50,10 +47,10 @@ export default function PrintDocument({ store }: { store: ProjectStore }) {
           {inputRows.map((r) => (
             <tr key={r.key}>
               <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px', fontFamily: "'IBM Plex Mono', monospace" }}>{r.ch}</td>
-              <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{r.instrument.ru}</td>
+              <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{r.instrument[lang]}</td>
               <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{r.mic}</td>
-              <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{STAND_RU[r.stand]}</td>
-              <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{r.phantom ? 'да' : ''}</td>
+              <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{standLabel(r.stand, lang)}</td>
+              <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{r.phantom ? t('yes') : ''}</td>
               <td style={{ borderBottom: '0.5px solid #bbb', padding: '2.5px 4px' }}>{r.note}</td>
             </tr>
           ))}
@@ -95,7 +92,7 @@ export default function PrintDocument({ store }: { store: ProjectStore }) {
       )}
 
       <div style={{ marginTop: 16, borderTop: '1px solid #999', paddingTop: 4, fontSize: 9, color: '#777', display: 'flex', justifyContent: 'space-between' }}>
-        <span>{t('appName')} · {new Date().toLocaleDateString('ru-RU')}</span>
+        <span>{t('appName')} · {new Date().toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru-RU')}</span>
         <span>{project.artist}</span>
       </div>
     </div>

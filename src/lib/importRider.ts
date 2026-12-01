@@ -45,7 +45,7 @@ const STAND_HINTS: [RegExp, ChannelTemplate['stand']][] = [
 const PHANTOM_RE = /48\s*[vв]|phantom|фантом/i
 
 // lines that describe monitor mixes, not input channels
-const MIX_LINE_RE = /^(mix|мон|монитор|aux|iem|wedge|side\s*fill|sidefill|drumfill|драмфилл|сайдфилл|ин[- ]??уши|уши)/i
+const MIX_LINE_RE = /^(mix|мон|монитор|aux|iem|wedge|side\s*fill|sidefill|drumfill|драмфилл|сайдфилл|ин[- ]?уши|уши)/i
 const WEDGE_HINT_RE = /iem|ин[- ]?уши|уши/i
 const SIDEFILL_HINT_RE = /side|сайд/i
 const DRUMFILL_HINT_RE = /drumfill|драм/i
@@ -69,35 +69,70 @@ function detectWedge(text: string): string {
   return 'Монитор точечный 12"'
 }
 
+function isMicPart(part: string, mic: string): boolean {
+  if (!part) return false
+  if (mic && (part === mic || detectMic(part) === mic)) return true
+  return detectMic(part) !== ''
+}
+
+function isMetaPart(part: string): boolean {
+  return STAND_HINTS.some(([re]) => re.test(part)) || PHANTOM_RE.test(part)
+}
+
 /**
  * Parse one line. Supported shapes:
  *   "16 | Скрипка | DPA 4099 | клипса | 48V"
  *   "16. Скрипка — DPA 4099"
  *   "Скрипка DPA 4099 клипса"
+ *   "ch 3 HiHat e604"
  *   "Mix 2 | Вокалистка | wedge"
  */
 function parseChannelLine(line: string): Omit<ManualChannel, 'id'> | null {
-  // leading channel number: "16 |", "16.", "16)", "16 -", "ch 16"
+  // leading channel number: "16 |", "16.", "16)", "ch 16", "ch 3 HiHat"
   let rest = line.trim()
   let ch: number | undefined
-  const mNum = rest.match(/^(?:ch\s*)?(\d{1,3})\s*(?:[.|):\-–—]|\s{2,}|\t)/i)
+  const mNum = rest.match(/^(?:ch\s*)?(\d{1,3})(?:\s*[.|):\-–—]|\s+)/i)
   if (mNum) {
     ch = parseInt(mNum[1], 10)
     rest = rest.slice(mNum[0].length).trim()
   }
-  const parts = rest.split(/[|\t;]/).map((s) => s.trim()).filter(Boolean)
+
+  // free-form "Instrument — Mic" when not pipe-separated
+  let parts = rest.split(/[|\t;]/).map((s) => s.trim()).filter(Boolean)
+  if (parts.length === 1) {
+    const dashParts = rest.split(/\s*[—–]\s*/).map((s) => s.trim()).filter(Boolean)
+    if (dashParts.length >= 2) parts = dashParts
+  }
+
   const joined = parts.join(' | ')
   const mic = detectMic(joined)
-  const instrument = parts[0] || joined
+  let instrument = parts[0] || joined
   if (!instrument || instrument.length < 2) return null
   // skip header rows
   if (/^(ch|channel|канал|№|инструмент|instrument)/i.test(instrument) && mic === '') return null
+
+  // if instrument still contains the mic token (single-field lines), strip it
+  if (parts.length === 1 && mic) {
+    for (const [re] of MIC_PATTERNS) {
+      if (re.test(instrument)) {
+        instrument = instrument.replace(re, '').replace(/\s{2,}/g, ' ').trim()
+        break
+      }
+    }
+  }
+  if (!instrument) instrument = parts[0] || joined
+
+  const note = parts
+    .slice(1)
+    .filter((p) => !isMicPart(p, mic) && !isMetaPart(p))
+    .join(' · ')
+
   return {
     instrument,
     mic,
     stand: detectStand(joined, mic),
     phantom: PHANTOM_RE.test(joined),
-    note: parts.slice(2).join(' · '),
+    note,
     ch,
   }
 }
@@ -108,13 +143,17 @@ function parseMixLine(line: string): Omit<MonitorMix, 'id'> | null {
   // "Mix 2", "Монитор 3", "AUX 1" → name + optional forWhom
   const mName = first.match(/^(mix|монитор|мон|aux)\s*(\d+)?/i)
   const name = mName ? `MIX ${mName[2] || ''}`.trim() : first.slice(0, 24)
-  const forWhom = parts[1] || (mName ? '' : first)
   const joined = parts.join(' ')
+  const wedge = detectWedge(joined)
+  const note = parts
+    .slice(2)
+    .filter((p) => !WEDGE_HINT_RE.test(p) && !SIDEFILL_HINT_RE.test(p) && !DRUMFILL_HINT_RE.test(p) && !/^wedge$/i.test(p))
+    .join(' · ')
   return {
     name,
-    forWhom: forWhom || '',
-    wedge: detectWedge(joined),
-    note: parts.slice(2).join(' · '),
+    forWhom: parts[1] || '',
+    wedge,
+    note,
     manual: true,
   }
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import PlotSVG, { plotSize } from './PlotSVG'
+import PlotSVG from './PlotSVG'
 import { catalogById } from '../lib/catalog'
+import { plotSize } from '../lib/plot'
 import { useI18n } from '../lib/i18n'
 import type { ProjectStore } from '../hooks/useProject'
 

@@ -1,12 +1,8 @@
 import { useState } from 'react'
 import { useI18n } from '../lib/i18n'
+import { STANDS, standLabel } from '../lib/stands'
 import type { ProjectStore } from '../hooks/useProject'
 import type { ChannelTemplate } from '../lib/types'
-
-const STANDS: ChannelTemplate['stand'][] = ['boom', 'short', 'straight', 'clip', 'none']
-const STAND_RU: Record<string, string> = {
-  boom: 'журавль', short: 'низкая', straight: 'прямая', clip: 'клипса', none: '—',
-}
 
 type Tab = 'input' | 'outputs' | 'audit'
 
@@ -101,7 +97,7 @@ export default function RightPanel({ store }: { store: ProjectStore }) {
                             : setOverride(r.key, { stand: e.target.value as ChannelTemplate['stand'] })
                         }
                       >
-                        {STANDS.map((s) => <option key={s} value={s}>{STAND_RU[s]}</option>)}
+                        {STANDS.map((s) => <option key={s} value={s}>{standLabel(s, lang)}</option>)}
                       </select>
                     </td>
                     <td className="px-1 py-1 text-center">

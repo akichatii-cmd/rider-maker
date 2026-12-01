@@ -113,7 +113,7 @@ export default function Header({ store }: { store: ProjectStore }) {
         {copied ? `✓ ${t('shareCopied')}` : t('shareLink')}
       </button>
       <button className={btn} onClick={exportPng}>{t('exportPng')}</button>
-      <button className={btn} onClick={() => void exportXlsx(project.artist, inputRows, mixes, audit)}>
+      <button className={btn} onClick={() => void exportXlsx(project.artist, inputRows, mixes, audit, lang)}>
         {t('exportXlsx')}
       </button>
       <button className={btn} onClick={() => window.print()}>{t('exportPdf')}</button>

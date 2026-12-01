@@ -192,7 +192,7 @@ export function useProject() {
         const ov = project.overrides[`${el.id}:${ci}`] || {}
         rows.push({
           key: `${el.id}:${ci}`,
-          ch: rows.length + 1,
+          ch: 0, // assigned below to avoid collisions with imported numbers
           elementId: el.id,
           instrument: el.label ? { ru: el.label, en: el.label } : ct.instrument,
           mic: ov.mic ?? ct.mic,
@@ -205,7 +205,7 @@ export function useProject() {
     for (const m of project.manualRows) {
       rows.push({
         key: `manual:${m.id}`,
-        ch: m.ch ?? rows.length + 1,
+        ch: m.ch && m.ch > 0 ? m.ch : 0,
         elementId: '',
         instrument: { ru: m.instrument, en: m.instrument },
         mic: m.mic,
@@ -214,6 +214,26 @@ export function useProject() {
         note: m.note,
         manual: true,
       })
+    }
+
+    // Preserve explicit imported channel numbers; fill the rest without duplicates
+    const used = new Set<number>()
+    for (const r of rows) {
+      if (r.ch > 0) {
+        if (used.has(r.ch)) r.ch = 0
+        else used.add(r.ch)
+      }
+    }
+    let next = 1
+    const takeNext = () => {
+      while (used.has(next)) next += 1
+      const n = next
+      used.add(n)
+      next += 1
+      return n
+    }
+    for (const r of rows) {
+      if (r.ch <= 0) r.ch = takeNext()
     }
     return rows
   }, [project.elements, project.overrides, project.manualRows])

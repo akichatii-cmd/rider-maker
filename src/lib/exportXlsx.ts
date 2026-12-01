@@ -1,54 +1,77 @@
-import type { InputRow, MonitorMix } from './types'
+import type { InputRow, Lang, MonitorMix } from './types'
 import type { AuditLine } from './audit'
-
-const STAND_LABEL: Record<string, string> = {
-  boom: 'журавль',
-  short: 'низкая',
-  straight: 'прямая',
-  clip: 'клипса',
-  none: '—',
-}
+import { standLabel } from './stands'
 
 export async function exportXlsx(
   artist: string,
   inputRows: InputRow[],
   mixes: MonitorMix[],
   audit: AuditLine[],
+  lang: Lang = 'ru',
 ) {
-  const XLSX = await import('xlsx')
-  const wb = XLSX.utils.book_new()
+  const ExcelJS = await import('exceljs')
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'RiderMaker'
 
-  const inputData = [
-    ['Канал', 'Инструмент', 'Микрофон / DI', 'Стойка', '48В', 'Примечание'],
-    ...inputRows.map((r) => [
+  const headers = lang === 'en'
+    ? {
+        input: ['Ch', 'Instrument', 'Mic / DI', 'Stand', '48V', 'Note'],
+        mixes: ['Mix', 'For whom', 'Type', 'Note'],
+        audit: ['Item', 'Need', 'Have', 'Diff'],
+        sheetInput: 'Input list',
+        sheetMixes: 'Mixes',
+        sheetAudit: 'Audit',
+        yes: 'yes',
+      }
+    : {
+        input: ['Канал', 'Инструмент', 'Микрофон / DI', 'Стойка', '48В', 'Примечание'],
+        mixes: ['Микс', 'Для кого', 'Тип', 'Примечание'],
+        audit: ['Позиция', 'Нужно', 'Есть', 'Разница'],
+        sheetInput: 'Input-лист',
+        sheetMixes: 'Миксы',
+        sheetAudit: 'Сверка',
+        yes: 'да',
+      }
+
+  const wsInput = wb.addWorksheet(headers.sheetInput)
+  wsInput.addRow(headers.input)
+  for (const r of inputRows) {
+    wsInput.addRow([
       r.ch,
-      r.instrument.ru,
+      r.instrument[lang],
       r.mic,
-      STAND_LABEL[r.stand] ?? r.stand,
-      r.phantom ? 'да' : '',
+      standLabel(r.stand, lang),
+      r.phantom ? headers.yes : '',
       r.note,
-    ]),
+    ])
+  }
+  wsInput.columns = [
+    { width: 7 }, { width: 24 }, { width: 22 }, { width: 12 }, { width: 6 }, { width: 30 },
   ]
-  const wsInput = XLSX.utils.aoa_to_sheet(inputData)
-  wsInput['!cols'] = [{ wch: 7 }, { wch: 24 }, { wch: 22 }, { wch: 12 }, { wch: 6 }, { wch: 30 }]
-  XLSX.utils.book_append_sheet(wb, wsInput, 'Input-лист')
 
-  const mixData = [
-    ['Микс', 'Для кого', 'Тип', 'Примечание'],
-    ...mixes.map((m) => [m.name, m.forWhom, m.wedge, m.note]),
-  ]
-  const wsMix = XLSX.utils.aoa_to_sheet(mixData)
-  wsMix['!cols'] = [{ wch: 10 }, { wch: 24 }, { wch: 22 }, { wch: 30 }]
-  XLSX.utils.book_append_sheet(wb, wsMix, 'Миксы')
+  const wsMix = wb.addWorksheet(headers.sheetMixes)
+  wsMix.addRow(headers.mixes)
+  for (const m of mixes) {
+    wsMix.addRow([m.name, m.forWhom, m.wedge, m.note])
+  }
+  wsMix.columns = [{ width: 10 }, { width: 24 }, { width: 22 }, { width: 30 }]
 
-  const auditData = [
-    ['Позиция', 'Нужно', 'Есть', 'Разница'],
-    ...audit.map((a) => [a.name, a.need, a.have, a.have - a.need]),
-  ]
-  const wsAudit = XLSX.utils.aoa_to_sheet(auditData)
-  wsAudit['!cols'] = [{ wch: 28 }, { wch: 8 }, { wch: 8 }, { wch: 8 }]
-  XLSX.utils.book_append_sheet(wb, wsAudit, 'Сверка')
+  const wsAudit = wb.addWorksheet(headers.sheetAudit)
+  wsAudit.addRow(headers.audit)
+  for (const a of audit) {
+    wsAudit.addRow([a.name, a.need, a.have, a.have - a.need])
+  }
+  wsAudit.columns = [{ width: 28 }, { width: 8 }, { width: 8 }, { width: 8 }]
 
   const safe = (artist || 'rider').replace(/[\\/:*?"<>|]/g, '_')
-  XLSX.writeFile(wb, `${safe}-input-list.xlsx`)
+  const buf = await wb.xlsx.writeBuffer()
+  const blob = new Blob([buf], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${safe}-input-list.xlsx`
+  a.click()
+  URL.revokeObjectURL(url)
 }

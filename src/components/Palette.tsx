@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CATALOG, CATEGORY_LABELS, ICONS, catalogById } from '../lib/catalog'
+import { CATALOG, CATEGORY_LABELS, ICONS } from '../lib/catalog'
 import { TEMPLATES } from '../lib/templates'
 import { useI18n } from '../lib/i18n'
 import type { ProjectStore } from '../hooks/useProject'
@@ -90,5 +90,3 @@ export default function Palette({ store }: { store: ProjectStore }) {
     </div>
   )
 }
-
-export { catalogById }
